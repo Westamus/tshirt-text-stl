@@ -126,4 +126,5 @@ jobs:
             artifacts/windows-exe/*.exe \
             artifacts/linux-appimage/*.AppImage \
             --title "v$VER — Windows x64 + Linux x86_64" \
-            --notes-file notes.md
+            --notes-file notes.md \
+            -R "$GITHUB_REPOSITORY"
