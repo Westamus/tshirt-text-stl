@@ -53,6 +53,30 @@ venv/bin/python tshirt_print_app.py
 4. Смотри предпросмотр и габариты — жми **«Экспорт в STL»** или **Ctrl+E**.
 5. Открой файл в слайсере и печатай: модель watertight, размеры в мм.
 
+## Пошаговое руководство
+
+Весь путь от идеи до футболки — по шагам, с фотографиями:
+
+**1. Приложение** — набираем текст, выбираем шрифт, задаём высоту букв и толщину рельефа, экспортируем STL.
+
+![Шаг 1: приложение](docs/guide/01-app.png)
+
+**2. Cura** — открываем STL в слайсере, проверяем размеры и печатаем.
+
+![Шаг 2: Cura](docs/guide/02-cura.png)
+
+**3. Утюг** — переносим принт на футболку утюгом.
+
+![Шаг 3: утюг](docs/guide/03-iron.jpg)
+
+**4. Бумага** — аккуратно убираем бумагу после того, как прогладили.
+
+![Шаг 4: бумага](docs/guide/04-paper.jpg)
+
+**5. Селфи** — готово! Футболка с собственным принтом.
+
+![Шаг 5: селфи](docs/guide/05-selfie.jpg)
+
 ## Windows
 
 **Готовый exe** (Python ставить не нужно): скачайте **TextPrintSTL-v1.0.0-win64.exe** из [Releases](https://github.com/Westamus/tshirt-text-stl/releases) и запустите.
@@ -110,7 +134,8 @@ print(info["size_mm"], info["watertight"], info["triangles"])
 ├── .github/workflows/
 │   └── windows-release.yml  # сборка Windows-exe по тегу + создание релиза
 └── docs/
-    └── screenshot.png
+    ├── screenshot.png
+    └── guide/               # фото пошагового руководства (шаги 1–5)
 ```
 
 ## License
