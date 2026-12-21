@@ -3,6 +3,7 @@
 ![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)
 ![Python](https://img.shields.io/badge/Python-3.10%2B-blue.svg)
 ![GUI](https://img.shields.io/badge/GUI-PySide6-41cd52.svg)
+![Release](https://img.shields.io/github/v/release/Westamus/tshirt-text-stl)
 
 **Text Print → STL** — настольное приложение для создания текстовых принтов для футболок: набираешь фразу на русском, задаёшь высоту букв и толщину рельефа — получаешь готовый к печати watertight STL для 3D-принтера.
 
@@ -20,7 +21,7 @@
 
 ## Установка
 
-Требования: Python 3.10+, Linux (X11/Wayland), ibus или другой метод ввода для кириллицы.
+Требования: Python 3.10+, Linux (X11/Wayland) или Windows 10/11 (x64). На Linux для кириллицы — ibus или другой метод ввода; на Windows Qt работает с системным IME нативно.
 
 ```bash
 git clone https://github.com/Westamus/tshirt-text-stl.git
@@ -51,6 +52,20 @@ venv/bin/python tshirt_print_app.py
 3. Задай высоту буквы (см) и толщину (мм).
 4. Смотри предпросмотр и габариты — жми **«Экспорт в STL»** или **Ctrl+E**.
 5. Открой файл в слайсере и печатай: модель watertight, размеры в мм.
+
+## Windows
+
+**Готовый exe** (Python ставить не нужно): скачайте **TextPrintSTL-v1.0.0-win64.exe** из [Releases](https://github.com/Westamus/tshirt-text-stl/releases) и запустите.
+
+Из исходников — двойной клик по `run_app.bat` или вручную:
+
+```powershell
+python -m venv venv
+venv\Scripts\pip install -r requirements.txt
+venv\Scripts\python tshirt_print_app.py
+```
+
+Кириллица на Windows печатается через системный метод ввода (Microsoft Russian и другие) — дополнительная настройка не нужна.
 
 ## Командная строка
 
@@ -84,8 +99,16 @@ print(info["size_mm"], info["watertight"], info["triangles"])
 ├── run_app.sh               # launcher (работает через симлинк из любой директории)
 ├── install.sh               # установка: venv + зависимости + запись меню
 ├── tshirt-print.desktop.in  # шаблон записи меню
+├── run_app.bat              # launcher для Windows (из исходников)
 ├── requirements.txt
 ├── LICENSE
+├── assets/
+│   ├── icon.ico             # иконка приложения (exe для Windows)
+│   └── icon.png
+├── packaging/
+│   └── tshirt_print_app.spec  # сборка PyInstaller (onefile, windowed)
+├── .github/workflows/
+│   └── windows-release.yml  # сборка Windows-exe по тегу + создание релиза
 └── docs/
     └── screenshot.png
 ```

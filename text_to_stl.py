@@ -23,6 +23,7 @@ from __future__ import annotations
 import argparse
 import glob
 import os
+import sys
 from dataclasses import dataclass
 
 import numpy as np
@@ -32,9 +33,10 @@ from shapely.geometry import Polygon
 import trimesh
 
 # ---------------------------------------------------------------------------
-# Поиск шрифтов с кириллицей (Linux)
+# Поиск шрифтов с кириллицей (Linux + Windows)
 # ---------------------------------------------------------------------------
 CYRILLIC_FONT_CANDIDATES = [
+    # Linux
     "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
     "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
     "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
@@ -43,23 +45,43 @@ CYRILLIC_FONT_CANDIDATES = [
     "/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf",
     "/usr/share/fonts/truetype/freefont/FreeSansBold.ttf",
     "/usr/share/fonts/truetype/freefont/FreeSans.ttf",
+    # Windows (все перечисленные содержат кириллицу)
+    r"C:\Windows\Fonts\arial.ttf",
+    r"C:\Windows\Fonts\verdana.ttf",
+    r"C:\Windows\Fonts\tahoma.ttf",
+    r"C:\Windows\Fonts\trebucet.ttf",
+    r"C:\Windows\Fonts\times.ttf",
+    r"C:\Windows\Fonts\segoeui.ttf",
+    r"C:\Windows\Fonts\segoeuib.ttf",
 ]
 
 
+def _font_glob_patterns() -> list[str]:
+    """Шаблоны поиска TTF/OTF на текущей ОС."""
+    if sys.platform.startswith("win"):
+        pats = ["C:/Windows/Fonts/*.ttf", "C:/Windows/Fonts/*.otf"]
+        local = os.environ.get("LOCALAPPDATA")
+        if local:
+            pats.append(os.path.join(local, "Microsoft", "Windows", "Fonts", "*.ttf"))
+        return pats
+    return ["/usr/share/fonts/**/*.ttf", "/usr/share/fonts/**/*.otf"]
+
+
 def find_cyrillic_font() -> str:
-    """Путь к TTF с кириллицей; при неудаче — перебор системных TTF по cmap."""
+    """Путь к TTF с кириллицей; при неудаче — перебор системных шрифтов по cmap."""
     for p in CYRILLIC_FONT_CANDIDATES:
         if os.path.isfile(p):
             return p
-    for p in glob.glob("/usr/share/fonts/**/*.ttf", recursive=True):
-        try:
-            f = TTFont(p, fontNumber=0, lazy=True)
-            cm = f.getBestCmap()
-            f.close()
-            if cm and 0x0410 in cm:  # 'А'
-                return p
-        except Exception:
-            continue
+    for pat in _font_glob_patterns():
+        for p in glob.glob(pat, recursive=True):
+            try:
+                f = TTFont(p, fontNumber=0, lazy=True)
+                cm = f.getBestCmap()
+                f.close()
+                if cm and 0x0410 in cm:  # 'А'
+                    return p
+            except Exception:
+                continue
     raise FileNotFoundError("Не найден TTF-шрифт с кириллицей")
 
 

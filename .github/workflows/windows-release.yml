@@ -1,0 +1,70 @@
+name: Windows release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install pyinstaller manifold3d
+
+      - name: Build exe with PyInstaller
+        run: pyinstaller --noconfirm packaging/tshirt_print_app.spec
+
+      - name: Name the artifact
+        shell: pwsh
+        run: |
+          $ref = "${{ github.ref_name }}"
+          if ("${{ github.ref_type }}" -ne "tag") { $ref = "dev-${{ github.run_number }}" }
+          $name = "TextPrintSTL-$ref-win64"
+          Copy-Item "dist/TextPrintSTL.exe" "dist/$name.exe"
+          Add-Content -Path $env:GITHUB_ENV -Value "ARTIFACT_NAME=$name"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: TextPrintSTL-win64
+          path: dist/TextPrintSTL-*-win64.exe
+
+      - name: Create GitHub Release
+        if: github.ref_type == 'tag'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = "${{ github.ref_name }}"
+          $ver = $tag.TrimStart('v')
+          $notes = @'
+          Windows-сборка приложения **«Текстовый принт → STL»** v{VER}.
+
+          Создание текстовых принтов для футболок: кириллица, высота букв в см, рельеф в мм, живой предпросмотр и watertight STL для 3D-печати.
+
+          ### Установка
+          Скачайте **{ART}.exe** и запустите — установка не требуется (портативный exe, Windows 10/11 x64).
+
+          ### Состав
+          - **{ART}.exe** — приложение (PySide6/Qt, сборка PyInstaller onefile)
+          - Исходный код: вкладка *Source code* или `git clone https://github.com/Westamus/tshirt-text-stl.git`
+          - Linux: запуск из исходников (`./install.sh`)
+          '@
+          $notes = $notes.Replace('{VER}', $ver).Replace('{ART}', $env:ARTIFACT_NAME)
+          Set-Content -Path notes.md -Value $notes -Encoding utf8
+          gh release create $tag "$env:ARTIFACT_NAME.exe" --title "v$ver — Windows x64" --notes-file notes.md

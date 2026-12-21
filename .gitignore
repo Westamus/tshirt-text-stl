@@ -12,3 +12,7 @@ session.json
 
 # Локальная запись меню (генерируется install.sh из шаблона)
 tshirt-print.desktop
+
+# PyInstaller
+build/
+dist/

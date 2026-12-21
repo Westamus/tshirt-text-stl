@@ -19,10 +19,12 @@ from __future__ import annotations
 import glob
 import json
 import os
+import sys
 
-# Qt берёт ввод через ibus (QT_IM_MODULE=ibus) — так печатается кириллица.
-# Ставим принудительно, если переменная не унаследована (напр. из desktop-энтри).
-os.environ.setdefault("QT_IM_MODULE", "ibus")
+# Qt берёт ввод через ibus (QT_IM_MODULE=ibus) — так печатается кириллица на Linux.
+# На Windows/macOS Qt использует системный IME нативно, переменная не нужна.
+if sys.platform.startswith("linux"):
+    os.environ.setdefault("QT_IM_MODULE", "ibus")
 
 from PySide6.QtCore import Qt, QThread, QTimer, Signal
 from PySide6.QtGui import QPixmap, QImage, QKeySequence, QShortcut
@@ -37,7 +39,19 @@ from PIL import Image, ImageDraw, ImageFont
 # Backend (генерация STL)
 from text_to_stl import text_to_stl, find_cyrillic_font
 
-SESSION_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "session.json")
+def _session_file() -> str:
+    """Где лежит session.json: рядом с исходниками; в собранном PyInstaller-бандле — в домашнем каталоге."""
+    if getattr(sys, "frozen", False):
+        base = os.path.join(os.path.expanduser("~"), ".tshirt_text_stl")
+        try:
+            os.makedirs(base, exist_ok=True)
+        except OSError:
+            base = os.path.dirname(os.path.abspath(__file__))
+        return os.path.join(base, "session.json")
+    return os.path.join(os.path.dirname(os.path.abspath(__file__)), "session.json")
+
+
+SESSION_FILE = _session_file()
 
 # ---------------------------------------------------------------------------
 # Темы (цвета для Qt-QSS и рендера предпросмотра)
@@ -113,13 +127,24 @@ def _font_family_name(path: str) -> str:
     return os.path.splitext(os.path.basename(path))[0]
 
 
-def scan_cyrillic_fonts() -> list[tuple[str, str]]:
-    roots = [
+def _font_roots() -> list[str]:
+    """Каталоги шрифтов в зависимости от ОС (Linux + Windows)."""
+    if sys.platform.startswith("win"):
+        roots = [r"C:\Windows\Fonts"]
+        local = os.environ.get("LOCALAPPDATA")
+        if local:
+            roots.append(os.path.join(local, "Microsoft", "Windows", "Fonts"))
+        return roots
+    return [
         "/usr/share/fonts",
         os.path.expanduser("~/.fonts"),
         os.path.expanduser("~/.local/share/fonts"),
         "/usr/local/share/fonts",
     ]
+
+
+def scan_cyrillic_fonts() -> list[tuple[str, str]]:
+    roots = _font_roots()
     paths = []
     for r in roots:
         if os.path.isdir(r):
