@@ -67,4 +67,4 @@ jobs:
           '@
           $notes = $notes.Replace('{VER}', $ver).Replace('{ART}', $env:ARTIFACT_NAME)
           Set-Content -Path notes.md -Value $notes -Encoding utf8
-          gh release create $tag "$env:ARTIFACT_NAME.exe" --title "v$ver — Windows x64" --notes-file notes.md
+          gh release create $tag "dist/$($env:ARTIFACT_NAME).exe" --title "v$ver — Windows x64" --notes-file notes.md
