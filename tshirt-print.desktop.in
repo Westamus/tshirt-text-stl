@@ -1,0 +1,11 @@
+[Desktop Entry]
+Name=Текстовый принт → STL
+Name[en]=Text Print → STL
+Comment=Создание текстовых принтов для футболок с сохранением в STL
+Comment[en]=Create text prints for T-shirts and export to STL
+Exec=@DIR@/run_app.sh
+Icon=applications-graphics
+Terminal=false
+Type=Application
+Categories=Graphics;3DGraphics;Office;
+StartupNotify=true

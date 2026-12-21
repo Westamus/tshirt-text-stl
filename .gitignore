@@ -1,0 +1,14 @@
+# Виртуальное окружение
+venv/
+.venv/
+
+# Python
+__pycache__/
+*.py[cod]
+
+# Личное состояние и артефакты
+session.json
+*.stl
+
+# Локальная запись меню (генерируется install.sh из шаблона)
+tshirt-print.desktop
