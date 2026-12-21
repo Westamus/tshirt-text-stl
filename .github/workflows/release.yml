@@ -1,0 +1,129 @@
+# Сборка релизов по тегу: Windows-exe + Linux-AppImage → GitHub Release.
+# Триггер: push тега вида v1.2.3 (или workflow_dispatch для dev-сборки без релиза).
+name: Release build
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    name: Windows exe (PyInstaller)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          pip install -r requirements.txt
+          pip install pyinstaller manifold3d
+
+      - name: Build exe with PyInstaller
+        run: pyinstaller --noconfirm packaging/tshirt_print_app.spec
+
+      - name: Name artifact
+        shell: pwsh
+        run: |
+          $ref = "${{ github.ref_name }}"
+          if ("${{ github.event_name }}" -eq "workflow_dispatch") { $ref = "dev-${{ github.run_number }}" }
+          $ver = $ref -replace '^v', ''
+          $name = "TextPrintSTL-v$ver-win64"
+          Copy-Item "dist/TextPrintSTL.exe" "dist/$name.exe"
+          echo "ARTIFACT_NAME=$name" | Out-File -FilePath $env:GITHUB_ENV -Append
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-exe
+          path: dist/TextPrintSTL-*-win64.exe
+
+  build-linux:
+    name: Linux AppImage
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y squashfs-tools
+
+      - name: Install Python dependencies
+        run: |
+          pip install -r requirements.txt
+          pip install pyinstaller manifold3d
+
+      - name: Build AppImage
+        env:
+          PYTHON_BIN: python3
+        run: |
+          chmod +x packaging/build_appimage.sh
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            VER="dev.${{ github.run_number }}"
+          else
+            VER="${GITHUB_REF_NAME#v}"
+          fi
+          bash packaging/build_appimage.sh "$VER"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-appimage
+          path: dist/*.AppImage
+
+  release:
+    name: Create GitHub Release
+    needs: [build-windows, build-linux]
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          echo "Ассеты:"
+          find artifacts -type f
+          TAG="${GITHUB_REF_NAME}"
+          VER="${TAG#v}"
+          cat > notes.md <<'NOTES'
+          ## Установка
+
+          **Windows:** скачай `TextPrintSTL-v<версия>-win64.exe` и запускай — portable, установка не нужна.
+
+          **Linux (AppImage):**
+          1. Скачай `TextPrintSTL-v<версия>-x86_64.AppImage`
+          2. `chmod +x TextPrintSTL-v<версия>-x86_64.AppImage`
+          3. Запусти: `./TextPrintSTL-v<версия>-x86_64.AppImage`
+
+          Исходники: Windows — `run_app.bat`, Linux — `./install.sh`.
+
+          ## Что в приложении
+
+          - Текст до 3 строк, поддержка кириллицы (ibus/системный IME)
+          - Высота буквы 5,5 см, выступ 0,2 мм по умолчанию; пресеты и свои значения
+          - Живой предпросмотр, габариты, watertight STL для слайсера
+          - Светлая/тёмная тема, автосохранение сессии
+          NOTES
+          gh release create "$TAG" \
+            artifacts/windows-exe/*.exe \
+            artifacts/linux-appimage/*.AppImage \
+            --title "v$VER — Windows x64 + Linux x86_64" \
+            --notes-file notes.md

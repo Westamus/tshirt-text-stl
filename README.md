@@ -77,9 +77,20 @@ venv/bin/python tshirt_print_app.py
 
 ![Шаг 5: селфи](docs/guide/05-selfie.jpg)
 
+## Linux
+
+**Готовый AppImage** (Python ставить не нужно): скачайте **`TextPrintSTL-<версия>-x86_64.AppImage`** из [Releases](https://github.com/Westamus/tshirt-text-stl/releases), сделайте исполняемым и запустите:
+
+```bash
+chmod +x TextPrintSTL-*-x86_64.AppImage
+./TextPrintSTL-*-x86_64.AppImage
+```
+
+Кириллица на Linux печатается через системный метод ввода (ibus/fcitx) — приложение получает её нативно.
+
 ## Windows
 
-**Готовый exe** (Python ставить не нужно): скачайте **TextPrintSTL-v1.0.0-win64.exe** из [Releases](https://github.com/Westamus/tshirt-text-stl/releases) и запустите.
+**Готовый exe** (Python ставить не нужно): скачайте **`TextPrintSTL-<версия>-win64.exe`** из [Releases](https://github.com/Westamus/tshirt-text-stl/releases) и запустите.
 
 Из исходников — двойной клик по `run_app.bat` или вручную:
 
@@ -128,11 +139,13 @@ print(info["size_mm"], info["watertight"], info["triangles"])
 ├── LICENSE
 ├── assets/
 │   ├── icon.ico             # иконка приложения (exe для Windows)
-│   └── icon.png
+│   ├── icon.png
+│   └── icon512.png          # иконка 512px для AppImage/меню
 ├── packaging/
-│   └── tshirt_print_app.spec  # сборка PyInstaller (onefile, windowed)
+│   ├── tshirt_print_app.spec  # PyInstaller-спека (onefile, windowed)
+│   └── build_appimage.sh      # сборка Linux-AppImage (PyInstaller → AppDir → appimagetool)
 ├── .github/workflows/
-│   └── windows-release.yml  # сборка Windows-exe по тегу + создание релиза
+│   └── release.yml          # по тегу: Windows-exe + Linux-AppImage → GitHub Release
 └── docs/
     ├── screenshot.png
     └── guide/               # фото пошагового руководства (шаги 1–5)
